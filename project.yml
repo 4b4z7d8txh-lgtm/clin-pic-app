@@ -1,0 +1,58 @@
+name: ClinPic
+options:
+  bundleIdPrefix: com.clinpic
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_STRICT_CONCURRENCY: complete
+
+targets:
+  ClinPic:
+    type: application
+    platform: iOS
+    sources:
+      - path: ClinPic
+    info:
+      path: ClinPic/Info.plist
+      properties:
+        CFBundleDisplayName: ClinPic
+        UILaunchScreen: {}
+        NSPhotoLibraryUsageDescription: >-
+          ClinPic scans your photo library on-device to find duplicate and
+          similar photos so you can free up space. No photos or metadata
+          ever leave your device.
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.clinpic.scan
+        UIBackgroundModes:
+          - processing
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clinpic.app
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+  ClinPicTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ClinPicTests
+    dependencies:
+      - target: ClinPic
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clinpic.app.tests
+
+schemes:
+  ClinPic:
+    build:
+      targets:
+        ClinPic: all
+        ClinPicTests: [test]
+    test:
+      targets:
+        - ClinPicTests
