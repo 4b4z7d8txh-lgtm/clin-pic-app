@@ -1,0 +1,41 @@
+{
+  "name": "clin-pic-app",
+  "version": "1.0.0",
+  "description": "Clin Pic – sort, clean up and preselect your photos in the browser",
+  "scripts": {
+    "copy-models": "node scripts/copy-models.mjs",
+    "predev": "npm run copy-models",
+    "dev": "vite",
+    "prebuild": "npm run copy-models",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test src/lib/*.test.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/4b4z7d8txh-lgtm/clin-pic-app.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/4b4z7d8txh-lgtm/clin-pic-app/issues"
+  },
+  "homepage": "https://github.com/4b4z7d8txh-lgtm/clin-pic-app#readme",
+  "dependencies": {
+    "@vladmandic/face-api": "^1.7.15",
+    "exifr": "^7.1.3",
+    "idb-keyval": "^6.3.0",
+    "jszip": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
+  },
+  "private": true,
+  "type": "module"
+}
