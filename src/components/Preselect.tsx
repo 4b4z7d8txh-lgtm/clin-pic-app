@@ -42,6 +42,7 @@ export default function Preselect({ onCalendar }: { onCalendar: () => void }) {
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<Photo | null>(null);
   const [zipping, setZipping] = useState<number | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const set = (patch: Partial<Criteria>) => {
     setC((old) => ({ ...old, ...patch }));
     setRemoved(new Set());
@@ -102,6 +103,8 @@ export default function Preselect({ onCalendar }: { onCalendar: () => void }) {
         `Clin Pic – ${who}`,
         (p) => setZipping(p),
       );
+    } catch (e) {
+      setSaveError((e as Error).message);
     } finally {
       setZipping(null);
     }
@@ -229,6 +232,7 @@ export default function Preselect({ onCalendar }: { onCalendar: () => void }) {
               {zipping != null ? `Zipping… ${Math.round(zipping)}%` : 'Download originals (ZIP)'}
             </button>
           </div>
+          {saveError && <p className="warning">{saveError}</p>}
           {removed.size > 0 && (
             <p className="muted small">
               {removed.size} removed by you — replaced by the next best.{' '}

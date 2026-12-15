@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { saveFile } from './save.ts';
 import type { Photo } from './types.ts';
 
 export interface ExportItem {
@@ -7,7 +8,7 @@ export interface ExportItem {
   name: string;
 }
 
-const safe = (s: string) => s.replace(/[\\/:*?"<>|]+/g, '_').trim();
+export const safe = (s: string) => s.replace(/[\\/:*?"<>|]+/g, '_').trim();
 
 /** Zip the ORIGINAL files (full quality), renamed, and download them. */
 export async function downloadZip(items: ExportItem[], zipName: string, onProgress?: (pct: number) => void) {
@@ -21,13 +22,7 @@ export async function downloadZip(items: ExportItem[], zipName: string, onProgre
     zip.file(fname, photo.file);
   }
   const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' }, (m) => onProgress?.(m.percent));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = safe(zipName) + '.zip';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  await saveFile(blob, safe(zipName) + '.zip');
 }
 
 export function formatDate(ms: number | null): string {

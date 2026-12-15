@@ -22,17 +22,27 @@ export function loadModels(): Promise<void> {
       }
       if (!ok) await tf.setBackend('cpu');
       await tf.ready();
-      const url = new URL('models', new URL(import.meta.env.BASE_URL, location.href)).href;
+      const base = new URL('models/', new URL(import.meta.env.BASE_URL, location.href)).href;
       await Promise.all([
-        faceapi.nets.ssdMobilenetv1.loadFromUri(url),
-        faceapi.nets.faceLandmark68Net.loadFromUri(url),
-        faceapi.nets.faceRecognitionNet.loadFromUri(url),
-        faceapi.nets.faceExpressionNet.loadFromUri(url),
+        loadNet(faceapi.nets.ssdMobilenetv1, base + 'ssd_mobilenetv1_model.json'),
+        loadNet(faceapi.nets.faceLandmark68Net, base + 'face_landmark_68_model.json'),
+        loadNet(faceapi.nets.faceRecognitionNet, base + 'face_recognition_model.json'),
+        loadNet(faceapi.nets.faceExpressionNet, base + 'face_expression_model.json'),
       ]);
     })();
     modelsPromise.catch(() => (modelsPromise = null));
   }
   return modelsPromise;
+}
+
+/** Load a model packed by scripts/copy-models.mjs (weight specs + base64 data in one JSON file). */
+async function loadNet(net: { loadFromWeightMap(m: unknown): void }, url: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  const { weights, data } = (await res.json()) as { weights: unknown[]; data: string };
+  const bin = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  const tf = faceapi.tf as unknown as { io: { decodeWeights(d: ArrayBuffer, s: unknown[]): unknown } };
+  net.loadFromWeightMap(tf.io.decodeWeights(bin.buffer, weights));
 }
 
 export function fileKey(f: File): string {

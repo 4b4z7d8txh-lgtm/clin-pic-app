@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EVERYONE, MONTHS, planCalendar, type CalendarOptions, type SlotPlan } from '../lib/calendar.ts';
 import { loadSetting, saveSetting } from '../lib/db.ts';
-import { downloadZip, formatDate } from '../lib/exportZip.ts';
+import { downloadZip, formatDate, safe } from '../lib/exportZip.ts';
 import { useStore } from '../lib/store.ts';
 import type { Orientation, Photo } from '../lib/types.ts';
+import { calendarPdf } from '../lib/calendarPdf.ts';
+import { inClaude, saveFile } from '../lib/save.ts';
 import CalendarPrint from './CalendarPrint.tsx';
 import PhotoView from './PhotoView.tsx';
 
@@ -51,6 +53,8 @@ export default function CalendarBuilder({ onPeople }: { onPeople: () => void }) 
   const [view, setView] = useState<Photo | null>(null);
   const [printing, setPrinting] = useState(false);
   const [zipping, setZipping] = useState<number | null>(null);
+  const [pdfing, setPdfing] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     void loadSetting<CalendarSettings>('calendar').then((saved) => setCfg({ ...DEFAULTS, ...saved }));
@@ -126,8 +130,25 @@ export default function CalendarBuilder({ onPeople }: { onPeople: () => void }) 
         `${cfg.title} ${cfg.year}`,
         (p) => setZipping(p),
       );
+    } catch (e) {
+      setSaveError((e as Error).message);
     } finally {
       setZipping(null);
+    }
+  };
+
+  const exportPdf = async () => {
+    if (!plan) return;
+    setSaveError(null);
+    setPdfing('Preparing…');
+    try {
+      const blob = await calendarPdf(plan, { ...cfg, childIds }, s.people, (d, t) => setPdfing(`Page ${d} of ${t}…`));
+      setPdfing('Saving…');
+      await saveFile(blob, safe(`${cfg.title} ${cfg.year}`) + '.pdf');
+    } catch (e) {
+      setSaveError((e as Error).message);
+    } finally {
+      setPdfing(null);
     }
   };
 
@@ -233,10 +254,16 @@ export default function CalendarBuilder({ onPeople }: { onPeople: () => void }) 
             <button disabled={!plan || zipping != null} onClick={exportZip}>
               {zipping != null ? `Zipping… ${Math.round(zipping)}%` : 'Download photos (ZIP)'}
             </button>
-            <button className="primary" disabled={!plan} onClick={print}>
-              Print / save as PDF
+            {!inClaude() && (
+              <button disabled={!plan} onClick={print}>
+                Print
+              </button>
+            )}
+            <button className="primary" disabled={!plan || pdfing != null} onClick={exportPdf}>
+              {pdfing ?? 'Download calendar (PDF)'}
             </button>
           </div>
+          {saveError && <p className="warning">{saveError}</p>}
           {!childIds.length && <p className="muted">Tick at least one child.</p>}
           {plan?.warnings.map((w) => (
             <p key={w} className="warning">
